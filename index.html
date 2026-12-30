@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privatbudget</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: #1e293b;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .kpi small { color: #94a3b8; display: block; }
+    .kpi strong { font-size: 1.25rem; display: block; margin-top: 4px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+    }
+    .form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    input {
+      background: #0b1220;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      min-width: 0;
+    }
+    .name-in { flex: 1 1 130px; }
+    .amt-in { flex: 1 1 110px; text-align: right; }
+    button {
+      background: #38bdf8;
+      color: #0f172a;
+      border: 0;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.ghost {
+      background: transparent;
+      color: #f8fafc;
+      border: 1px solid #334155;
+    }
+    button.ok { background: #22c55e; color: #052e16; }
+    ul { list-style: none; padding: 0; margin: 0; }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 0.92rem;
+    }
+    li:last-child { border-bottom: 0; }
+    .table-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      overflow-x: auto;
+      margin-bottom: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.9rem; }
+    th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    .msg { color: #22c55e; font-size: 0.9rem; margin-left: 8px; }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+      .form button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Privatbudget</h1>
+        <small style="color:#94a3b8;">Skriv t.ex. 300+50 eller 1000-200 i beloppsrutan.</small>
+      </div>
+      <div class="bar">
+        <input type="month" id="monthInput" value="2026-12" />
+        <button class="ok" onclick="saveMonth()">Spara månad</button>
+        <button class="ghost" onclick="copyPrev()">Kopiera föregående</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><small>Inkomster</small><strong id="kRev">0 kr</strong></div>
+      <div class="kpi"><small>Fasta kostnader</small><strong id="kFix">0 kr</strong></div>
+      <div class="kpi"><small>Rörliga kostnader</small><strong id="kVar">0 kr</strong></div>
+      <div class="kpi"><small>Sparande</small><strong id="kSav">0 kr</strong></div>
+      <div class="kpi"><small>Kvar efter allt</small><strong id="kLeft">0 kr</strong></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Inkomster <span id="sRev">0 kr</span></h2>
+        <div class="form">
+          <input class="name-in" id="revName" placeholder="Namn (t.ex. Lön)" />
+          <input class="amt-in" id="revAmt" type="text" inputmode="decimal" placeholder="t.ex. 25000+500" />
+          <button onclick="addRow('revenues','revName','revAmt')">Lägg till</button>
+        </div>
+        <ul id="revList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Fasta kostnader <span id="sFix">0 kr</span></h2>
+        <div class="form">
+          <input class="name-in" id="fixName" placeholder="Namn (t.ex. Hyra)" />
+          <input class="amt-in" id="fixAmt" type="text" inputmode="decimal" placeholder="t.ex. 300+50" />
+          <button onclick="addRow('fixed','fixName','fixAmt')">Lägg till</button>
+        </div>
+        <ul id="fixList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Rörliga kostnader <span id="sVar">0 kr</span></h2>
+        <div class="form">
+          <input class="name-in" id="varName" placeholder="Namn (t.ex. Mat)" />
+          <input class="amt-in" id="varAmt" type="text" inputmode="decimal" placeholder="t.ex. 120+80" />
+          <button onclick="addRow('variable','varName','varAmt')">Lägg till</button>
+        </div>
+        <ul id="varList"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Sparande <span id="sSav">0 kr</span></h2>
+        <div class="form">
+          <input class="name-in" id="savName" placeholder="Namn (t.ex. ISK)" />
+          <input class="amt-in" id="savAmt" type="text" inputmode="decimal" placeholder="t.ex. 2000+500" />
+          <button onclick="addRow('savings','savName','savAmt')">Lägg till</button>
+        </div>
+        <ul id="savList"></ul>
+      </div>
+    </div>
+
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Månad</th><th>Inkomster</th><th>Fasta</th><th>Rörliga</th><th>Sparande</th><th>Kvar</th><th>Åtgärd</th>
+          </tr>
+        </thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+
+    <div class="bar">
+      <button onclick="exportData()">Exportera JSON</button>
+      <button class="ghost" onclick="document.getElementById('fileIn').click()">Importera JSON</button>
+      <input type="file" id="fileIn" accept=".json" style="display:none" onchange="importData(event)" />
+      <span class="msg" id="msg"></span>
+    </div>
+  </div>
+
+  <script>
+    const KEY = "budget_simple_v1";
+    let memStore = {
+      "2026-12": {
+        revenues: [{ name: "Lön", amount: 28000 }],
+        fixed: [{ name: "Hyra", amount: 9000 }],
+        variable: [{ name: "Mat", amount: 4500 }],
+        savings: [{ name: "ISK", amount: 3000 }]
+      }
+    };
+
+    function loadAll() {
+      try {
+        const raw = window.localStorage.getItem(KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return memStore;
+    }
+
+    function saveAll(data) {
+      memStore = data;
+      try { window.localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) {}
+    }
+
+    let months = loadAll();
+    let curMonth = document.getElementById("monthInput").value || "2026-12";
+    if (!months[curMonth]) {
+      const k = Object.keys(months).sort();
+      curMonth = k[k.length - 1] || "2026-12";
+      document.getElementById("monthInput").value = curMonth;
+    }
+
+    function say(t) {
+      const el = document.getElementById("msg");
+      el.textContent = t;
+      setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, 2500);
+    }
+
+    function calcExpr(str) {
+      const clean = String(str || "").replace(/kr/gi, "").replace(/\s+/g, "").replace(/,/g, ".");
+      if (!clean || !/^[0-9+\-.]+$/.test(clean)) return NaN;
+      const parts = clean.match(/[+-]?[0-9]+(?:\.[0-9]+)?/g);
+      if (!parts || parts.join("") !== (clean.startsWith("-") || clean.startsWith("+") ? clean : "+" + clean)) {
+        // Enkel fallback för vanlig "300+50" eller "300-50"
+        const nums = clean.split("+");
+        if (nums.length > 1) {
+          return nums.reduce((a, b) => a + Number(b), 0);
+        }
+        return Number(clean);
+      }
+      return parts.reduce((a, b) => a + Number(b), 0);
+    }
+
+    function getMonth() {
+      if (!months[curMonth]) {
+        months[curMonth] = { revenues: [], fixed: [], variable: [], savings: [] };
+      }
+      return months[curMonth];
+    }
+
+    function addRow(bucket, nameId, amtId) {
+      const nEl = document.getElementById(nameId);
+      const aEl = document.getElementById(amtId);
+      const name = nEl.value.trim();
+      const amount = calcExpr(aEl.value);
+      if (!name || Number.isNaN(amount)) return say("Skriv namn och belopp (t.ex. 300+50)");
+      getMonth()[bucket].push({ name, amount });
+      nEl.value = "";
+      aEl.value = "";
+      saveAll(months);
+      render();
+    }
+
+    function delRow(bucket, i) {
+      getMonth()[bucket].splice(i, 1);
+      saveAll(months);
+      render();
+    }
+
+    function saveMonth() {
+      getMonth();
+      saveAll(months);
+      render();
+      say("Sparade " + curMonth);
+    }
+
+    function copyPrev() {
+      const keys = Object.keys(months).sort().filter(k => k < curMonth);
+      if (!keys.length) return say("Ingen tidigare månad");
+      months[curMonth] = JSON.parse(JSON.stringify(months[keys[keys.length - 1]]));
+      saveAll(months);
+      render();
+      say("Kopierade från " + keys[keys.length - 1]);
+    }
+
+    function sumArr(a) {
+      return (a || []).reduce((s, x) => s + Number(x.amount || 0), 0);
+    }
+
+    function fmt(n) {
+      return Math.round(n * 100) / 100 + " kr";
+    }
+
+    function renderList(bucket, listId, sumId) {
+      const arr = getMonth()[bucket] || [];
+      const ul = document.getElementById(listId);
+      ul.innerHTML = arr.map((item, i) =>
+        `<li><span>${item.name.replace(/</g,"&lt;")}</span><span><strong>${fmt(item.amount)}</strong> <button class="ghost" onclick="delRow('${bucket}',${i})">×</button></span>`
+      ).join("");
+      document.getElementById(sumId).textContent = fmt(sumArr(arr));
+    }
+
+    function render() {
+      renderList("revenues", "revList", "sRev");
+      renderList("fixed", "fixList", "sFix");
+      renderList("variable", "varList", "sVar");
+      renderList("savings", "savList", "sSav");
+
+      const m = getMonth();
+      const rev = sumArr(m.revenues);
+      const fix = sumArr(m.fixed);
+      const v = sumArr(m.variable);
+      const sav = sumArr(m.savings);
+      const left = rev - fix - v - sav;
+
+      document.getElementById("kRev").textContent = fmt(rev);
+      document.getElementById("kFix").textContent = fmt(fix);
+      document.getElementById("kVar").textContent = fmt(v);
+      document.getElementById("kSav").textContent = fmt(sav);
+      document.getElementById("kLeft").textContent = fmt(left);
+
+      const tbody = document.getElementById("histBody");
+      tbody.innerHTML = Object.keys(months).sort().map(ym => {
+        const x = months[ym];
+        const r = sumArr(x.revenues), f = sumArr(x.fixed), vr = sumArr(x.variable), s = sumArr(x.savings);
+        return `<tr><td>${ym}</td><td>${fmt(r)}</td><td>${fmt(f)}</td><td>${fmt(vr)}</td><td>${fmt(s)}</td><td>${fmt(r-f-vr-s)}</td><td><button class="ghost" onclick="openM('${ym}')">Öppna</button></td></tr>`;
+      }).join("");
+    }
+
+    function openM(ym) {
+      curMonth = ym;
+      document.getElementById("monthInput").value = ym;
+      render();
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(months, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "budget.json";
+      a.click();
+    }
+
+    function importData(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          months = JSON.parse(r.result);
+          saveAll(months);
+          render();
+          say("Importerat");
+        } catch (_) { say("Ogiltig JSON"); }
+      };
+      r.readAsText(f);
+    }
+
+    document.getElementById("monthInput").addEventListener("change", e => {
+      if (e.target.value) { curMonth = e.target.value; render(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
