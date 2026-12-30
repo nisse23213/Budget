@@ -3,39 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privatbudget</title>
+  <title>Privatbudget & Sparande</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       padding: 16px;
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       background: #0f172a;
       color: #f8fafc;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1160px; margin: 0 auto; }
     .top {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 16px;
     }
     h1 { margin: 0; font-size: 1.5rem; }
+    .sub { color: #94a3b8; font-size: 0.9rem; margin-top: 4px; }
     .bar {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
       background: #1e293b;
-      padding: 10px;
+      padding: 10px 12px;
       border-radius: 10px;
       border: 1px solid #334155;
     }
     .kpis {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
@@ -45,7 +46,7 @@
       border-radius: 10px;
       padding: 12px;
     }
-    .kpi small { color: #94a3b8; display: block; }
+    .kpi small { color: #94a3b8; display: block; font-size: 0.8rem; }
     .kpi strong { font-size: 1.25rem; display: block; margin-top: 4px; }
     .grid {
       display: grid;
@@ -64,13 +65,9 @@
       font-size: 1.05rem;
       display: flex;
       justify-content: space-between;
-    }
-    .form {
-      display: flex;
-      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 10px;
     }
+    .form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     input {
       background: #0b1220;
       color: #f8fafc;
@@ -80,18 +77,21 @@
       font-size: 0.95rem;
       min-width: 0;
     }
-    .name-in { flex: 1 1 130px; }
+    .name-in { flex: 1 1 120px; }
     .amt-in { flex: 1 1 110px; text-align: right; }
-    button {
+    button, a.btn {
       background: #38bdf8;
       color: #0f172a;
       border: 0;
       border-radius: 6px;
       padding: 8px 12px;
       font-weight: 600;
+      font-size: 0.9rem;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
     }
-    button.ghost {
+    button.ghost, a.ghost {
       background: transparent;
       color: #f8fafc;
       border: 1px solid #334155;
@@ -119,7 +119,8 @@
     table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 0.9rem; }
     th, td { padding: 8px; border-bottom: 1px solid #334155; text-align: right; }
     th:first-child, td:first-child { text-align: left; }
-    .msg { color: #22c55e; font-size: 0.9rem; margin-left: 8px; }
+    .msg { color: #22c55e; font-size: 0.9rem; }
+    .err { color: #f87171; font-size: 0.9rem; }
     @media (max-width: 600px) {
       .grid { grid-template-columns: 1fr; }
       .form button { width: 100%; }
@@ -130,13 +131,13 @@
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>Privatbudget</h1>
-        <small style="color:#94a3b8;">Skriv t.ex. 300+50 eller 1000-200 i beloppsrutan.</small>
+        <h1>Privatbudget & Sparande</h1>
+        <div class="sub">Skriv t.ex. <code>300+50</code> eller <code>199,50+49,50</code> direkt i beloppsrutan.</div>
       </div>
       <div class="bar">
         <input type="month" id="monthInput" value="2026-12" />
-        <button class="ok" onclick="saveMonth()">Spara månad</button>
-        <button class="ghost" onclick="copyPrev()">Kopiera föregående</button>
+        <button class="ok" id="saveMonthBtn">Spara månad</button>
+        <button class="ghost" id="copyPrevBtn">Kopiera föregående</button>
       </div>
     </div>
 
@@ -154,7 +155,7 @@
         <div class="form">
           <input class="name-in" id="revName" placeholder="Namn (t.ex. Lön)" />
           <input class="amt-in" id="revAmt" type="text" inputmode="decimal" placeholder="t.ex. 25000+500" />
-          <button onclick="addRow('revenues','revName','revAmt')">Lägg till</button>
+          <button class="add-btn" data-bucket="revenues" data-name="revName" data-amt="revAmt">Lägg till</button>
         </div>
         <ul id="revList"></ul>
       </div>
@@ -164,7 +165,7 @@
         <div class="form">
           <input class="name-in" id="fixName" placeholder="Namn (t.ex. Hyra)" />
           <input class="amt-in" id="fixAmt" type="text" inputmode="decimal" placeholder="t.ex. 300+50" />
-          <button onclick="addRow('fixed','fixName','fixAmt')">Lägg till</button>
+          <button class="add-btn" data-bucket="fixed" data-name="fixName" data-amt="fixAmt">Lägg till</button>
         </div>
         <ul id="fixList"></ul>
       </div>
@@ -174,7 +175,7 @@
         <div class="form">
           <input class="name-in" id="varName" placeholder="Namn (t.ex. Mat)" />
           <input class="amt-in" id="varAmt" type="text" inputmode="decimal" placeholder="t.ex. 120+80" />
-          <button onclick="addRow('variable','varName','varAmt')">Lägg till</button>
+          <button class="add-btn" data-bucket="variable" data-name="varName" data-amt="varAmt">Lägg till</button>
         </div>
         <ul id="varList"></ul>
       </div>
@@ -184,7 +185,7 @@
         <div class="form">
           <input class="name-in" id="savName" placeholder="Namn (t.ex. ISK)" />
           <input class="amt-in" id="savAmt" type="text" inputmode="decimal" placeholder="t.ex. 2000+500" />
-          <button onclick="addRow('savings','savName','savAmt')">Lägg till</button>
+          <button class="add-btn" data-bucket="savings" data-name="savName" data-amt="savAmt">Lägg till</button>
         </div>
         <ul id="savList"></ul>
       </div>
@@ -202,15 +203,17 @@
     </div>
 
     <div class="bar">
-      <button onclick="exportData()">Exportera JSON</button>
-      <button class="ghost" onclick="document.getElementById('fileIn').click()">Importera JSON</button>
-      <input type="file" id="fileIn" accept=".json" style="display:none" onchange="importData(event)" />
+      <button id="exportBtn">Exportera JSON</button>
+      <button class="ghost" id="importBtn">Importera JSON</button>
+      <input type="file" id="fileIn" accept=".json,.txt,application/json,text/plain" style="display:none" />
+      <a class="btn ghost" href="jamfor.html">Öppna diagram</a>
       <span class="msg" id="msg"></span>
     </div>
   </div>
 
   <script>
     const KEY = "budget_simple_v1";
+    const clone = (o) => JSON.parse(JSON.stringify(o));
     let memStore = {
       "2026-12": {
         revenues: [{ name: "Lön", amount: 28000 }],
@@ -223,49 +226,79 @@
     function loadAll() {
       try {
         const raw = window.localStorage.getItem(KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
       } catch (_) {}
-      return memStore;
+      return clone(memStore);
     }
 
     function saveAll(data) {
-      memStore = data;
+      memStore = clone(data);
       try { window.localStorage.setItem(KEY, JSON.stringify(data)); } catch (_) {}
     }
 
     let months = loadAll();
-    let curMonth = document.getElementById("monthInput").value || "2026-12";
+    const monthInput = document.getElementById("monthInput");
+    let curMonth = monthInput.value || "2026-12";
     if (!months[curMonth]) {
       const k = Object.keys(months).sort();
       curMonth = k[k.length - 1] || "2026-12";
-      document.getElementById("monthInput").value = curMonth;
+      monthInput.value = curMonth;
     }
 
-    function say(t) {
+    function say(t, isErr = false) {
       const el = document.getElementById("msg");
       el.textContent = t;
-      setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, 2500);
+      el.className = isErr ? "err" : "msg";
+      clearTimeout(say._t);
+      say._t = setTimeout(() => { if (el.textContent === t) el.textContent = ""; }, 3200);
     }
 
-    function calcExpr(str) {
-      const clean = String(str || "").replace(/kr/gi, "").replace(/\s+/g, "").replace(/,/g, ".");
-      if (!clean || !/^[0-9+\-.]+$/.test(clean)) return NaN;
-      const parts = clean.match(/[+-]?[0-9]+(?:\.[0-9]+)?/g);
-      if (!parts || parts.join("") !== (clean.startsWith("-") || clean.startsWith("+") ? clean : "+" + clean)) {
-        // Enkel fallback för vanlig "300+50" eller "300-50"
-        const nums = clean.split("+");
-        if (nums.length > 1) {
-          return nums.reduce((a, b) => a + Number(b), 0);
+    function evalAmount(raw) {
+      const s = String(raw || "").toLowerCase().replace(/kr/g, "").replace(/\s+/g, "").replace(/,/g, ".");
+      if (!s || !/^[0-9+\-*/().]+$/.test(s)) return NaN;
+      const tokens = s.match(/(\d+(?:\.\d+)?|[+\-*/()])/g);
+      if (!tokens || tokens.join("") !== s) return NaN;
+      const prec = { "+": 1, "-": 1, "*": 2, "/": 2 };
+      const out = [], ops = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (/^\d/.test(t)) out.push(Number(t));
+        else if (t === "(") ops.push(t);
+        else if (t === ")") {
+          while (ops.length && ops[ops.length - 1] !== "(") out.push(ops.pop());
+          if (!ops.length) return NaN;
+          ops.pop();
+        } else {
+          if (t === "-" && (i === 0 || ["+", "-", "*", "/", "("].includes(tokens[i - 1]))) out.push(0);
+          while (ops.length && ops[ops.length - 1] !== "(" && prec[ops[ops.length - 1]] >= prec[t]) out.push(ops.pop());
+          ops.push(t);
         }
-        return Number(clean);
       }
-      return parts.reduce((a, b) => a + Number(b), 0);
+      while (ops.length) {
+        const op = ops.pop();
+        if (op === "(") return NaN;
+        out.push(op);
+      }
+      const st = [];
+      for (const item of out) {
+        if (typeof item === "number") st.push(item);
+        else {
+          const b = st.pop(), a = st.pop();
+          if (a === undefined || b === undefined) return NaN;
+          if (item === "+") st.push(a + b);
+          if (item === "-") st.push(a - b);
+          if (item === "*") st.push(a * b);
+          if (item === "/") st.push(b === 0 ? NaN : a / b);
+        }
+      }
+      return st.length === 1 && Number.isFinite(st[0]) ? st[0] : NaN;
     }
 
     function getMonth() {
-      if (!months[curMonth]) {
-        months[curMonth] = { revenues: [], fixed: [], variable: [], savings: [] };
-      }
+      if (!months[curMonth]) months[curMonth] = { revenues: [], fixed: [], variable: [], savings: [] };
       return months[curMonth];
     }
 
@@ -273,35 +306,13 @@
       const nEl = document.getElementById(nameId);
       const aEl = document.getElementById(amtId);
       const name = nEl.value.trim();
-      const amount = calcExpr(aEl.value);
-      if (!name || Number.isNaN(amount)) return say("Skriv namn och belopp (t.ex. 300+50)");
+      const amount = evalAmount(aEl.value);
+      if (!name || Number.isNaN(amount)) return say("Skriv namn och belopp (t.ex. 300+50)", true);
       getMonth()[bucket].push({ name, amount });
       nEl.value = "";
       aEl.value = "";
       saveAll(months);
       render();
-    }
-
-    function delRow(bucket, i) {
-      getMonth()[bucket].splice(i, 1);
-      saveAll(months);
-      render();
-    }
-
-    function saveMonth() {
-      getMonth();
-      saveAll(months);
-      render();
-      say("Sparade " + curMonth);
-    }
-
-    function copyPrev() {
-      const keys = Object.keys(months).sort().filter(k => k < curMonth);
-      if (!keys.length) return say("Ingen tidigare månad");
-      months[curMonth] = JSON.parse(JSON.stringify(months[keys[keys.length - 1]]));
-      saveAll(months);
-      render();
-      say("Kopierade från " + keys[keys.length - 1]);
     }
 
     function sumArr(a) {
@@ -315,9 +326,26 @@
     function renderList(bucket, listId, sumId) {
       const arr = getMonth()[bucket] || [];
       const ul = document.getElementById(listId);
-      ul.innerHTML = arr.map((item, i) =>
-        `<li><span>${item.name.replace(/</g,"&lt;")}</span><span><strong>${fmt(item.amount)}</strong> <button class="ghost" onclick="delRow('${bucket}',${i})">×</button></span>`
-      ).join("");
+      ul.innerHTML = "";
+      arr.forEach((item, i) => {
+        const li = document.createElement("li");
+        const left = document.createElement("span");
+        left.textContent = item.name;
+        const right = document.createElement("span");
+        const strong = document.createElement("strong");
+        strong.textContent = fmt(item.amount) + " ";
+        const btn = document.createElement("button");
+        btn.className = "ghost";
+        btn.textContent = "×";
+        btn.addEventListener("click", () => {
+          getMonth()[bucket].splice(i, 1);
+          saveAll(months);
+          render();
+        });
+        right.append(strong, btn);
+        li.append(left, right);
+        ul.appendChild(li);
+      });
       document.getElementById(sumId).textContent = fmt(sumArr(arr));
     }
 
@@ -328,10 +356,7 @@
       renderList("savings", "savList", "sSav");
 
       const m = getMonth();
-      const rev = sumArr(m.revenues);
-      const fix = sumArr(m.fixed);
-      const v = sumArr(m.variable);
-      const sav = sumArr(m.savings);
+      const rev = sumArr(m.revenues), fix = sumArr(m.fixed), v = sumArr(m.variable), sav = sumArr(m.savings);
       const left = rev - fix - v - sav;
 
       document.getElementById("kRev").textContent = fmt(rev);
@@ -341,44 +366,69 @@
       document.getElementById("kLeft").textContent = fmt(left);
 
       const tbody = document.getElementById("histBody");
-      tbody.innerHTML = Object.keys(months).sort().map(ym => {
+      tbody.innerHTML = "";
+      Object.keys(months).sort().forEach(ym => {
         const x = months[ym];
         const r = sumArr(x.revenues), f = sumArr(x.fixed), vr = sumArr(x.variable), s = sumArr(x.savings);
-        return `<tr><td>${ym}</td><td>${fmt(r)}</td><td>${fmt(f)}</td><td>${fmt(vr)}</td><td>${fmt(s)}</td><td>${fmt(r-f-vr-s)}</td><td><button class="ghost" onclick="openM('${ym}')">Öppna</button></td></tr>`;
-      }).join("");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${ym}</td><td>${fmt(r)}</td><td>${fmt(f)}</td><td>${fmt(vr)}</td><td>${fmt(s)}</td><td>${fmt(r-f-vr-s)}</td><td></td>`;
+        const btn = document.createElement("button");
+        btn.className = "ghost";
+        btn.textContent = "Öppna";
+        btn.addEventListener("click", () => {
+          curMonth = ym;
+          monthInput.value = ym;
+          render();
+        });
+        tr.lastElementChild.appendChild(btn);
+        tbody.appendChild(tr);
+      });
     }
 
-    function openM(ym) {
-      curMonth = ym;
-      document.getElementById("monthInput").value = ym;
-      render();
-    }
+    document.querySelectorAll("button.add-btn").forEach(b => {
+      b.addEventListener("click", () => addRow(b.dataset.bucket, b.dataset.name, b.dataset.amt));
+    });
+    [["revenues","revName","revAmt"],["fixed","fixName","fixAmt"],["variable","varName","varAmt"],["savings","savName","savAmt"]]
+      .forEach(([b,n,a]) => document.getElementById(a).addEventListener("keydown", e => { if (e.key === "Enter") addRow(b,n,a); }));
 
-    function exportData() {
+    monthInput.addEventListener("change", e => { if (e.target.value) { curMonth = e.target.value; render(); } });
+    document.getElementById("saveMonthBtn").addEventListener("click", () => { getMonth(); saveAll(months); render(); say("Sparade " + curMonth); });
+    document.getElementById("copyPrevBtn").addEventListener("click", () => {
+      const keys = Object.keys(months).sort().filter(k => k < curMonth);
+      if (!keys.length) return say("Ingen tidigare månad", true);
+      months[curMonth] = clone(months[keys[keys.length - 1]]);
+      saveAll(months); render(); say("Kopierade från " + keys[keys.length - 1]);
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(months, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "budget.json";
-      a.click();
-    }
+      a.href = url; a.download = "budget.json"; a.click();
+      URL.revokeObjectURL(url);
+      say("Exporterade budget.json");
+    });
 
-    function importData(e) {
-      const f = e.target.files[0];
+    const fileIn = document.getElementById("fileIn");
+    document.getElementById("importBtn").addEventListener("click", () => fileIn.click());
+    fileIn.addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
       if (!f) return;
       const r = new FileReader();
       r.onload = () => {
         try {
-          months = JSON.parse(r.result);
+          const parsed = JSON.parse(r.result);
+          if (!parsed || typeof parsed !== "object") throw new Error();
+          months = parsed.months && typeof parsed.months === "object" ? parsed.months : parsed;
+          const keys = Object.keys(months).sort();
+          if (keys.length) { curMonth = keys[keys.length - 1]; monthInput.value = curMonth; }
           saveAll(months);
           render();
-          say("Importerat");
-        } catch (_) { say("Ogiltig JSON"); }
+          say("Importerade " + keys.length + " månader");
+        } catch (_) { say("Ogiltig JSON-fil", true); }
       };
       r.readAsText(f);
-    }
-
-    document.getElementById("monthInput").addEventListener("change", e => {
-      if (e.target.value) { curMonth = e.target.value; render(); }
+      e.target.value = "";
     });
 
     render();
